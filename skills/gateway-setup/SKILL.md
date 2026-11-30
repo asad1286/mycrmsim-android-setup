@@ -23,7 +23,7 @@ Say this to the owner before starting. Do not present an untested step as certai
 4. **Never print the device serial, phone numbers or contact names.** Nothing from this run gets committed anywhere.
 5. **Verify after each step** with the read-only check listed. A command returning no error is not proof.
 6. **A setup phone, not a personal phone, when there is a choice.** myCRMSIM advises a dedicated SIM for bulk sending.
-7. When done, run the `gateway-health` skill, then tell the owner to turn USB debugging off.
+7. When done, run the `gateway-health` skill, then tell the owner to turn USB debugging off. To undo the setup later, use the `gateway-undo` skill.
 
 ## Tools needed
 
@@ -57,12 +57,22 @@ Follow "Connect" in the `gateway-health` skill. The owner turns on USB debugging
 | 8. Log in on the phone | Owner + Claude | Claude opens the app: `adb shell monkey -p $PKG 1`. The owner scans the QR from Step 9 with the phone. | app shows logged in |
 | 9. Add the device | Claude in Chrome | Dashboard: Devices, Android Devices, Add New Device. Leave the QR on screen for the owner to scan. Never read out or copy the token. Once connected, name the device and Save. | device row shows Active |
 | 10. Open SIM assignment | Claude in Chrome | Dashboard: Subaccount SIM, find the sub-account, click the orange plus in the SIM Card column. | Assign SIMs modal is open |
-| 11. Default SIM | Claude in Chrome | Workspace SIM dropdown, pick the SIM the owner names. Ask which SIM. Do not guess. | dropdown shows it |
+| 11. Default SIM | Claude in Chrome | Workspace SIM dropdown, pick the SIM the owner names. Ask which SIM. Do not guess. On a dual SIM phone, ask the owner which number is the gateway line. | Close and reopen the Assign SIMs modal: Workspace SIM shows a SIM of **this** phone (its device name and number), not another device. Write down the sub-account name: Step 17 must use it. |
 | 12 to 13. Per-user SIMs | Claude in Chrome | Only if the owner wants different SIMs per user: Assign new SIM, user, SIM, Assign. | rows listed |
 | 14. Message routing | Claude in Chrome | Message Routing for the sub-account. Make sure SMS is in the order the owner wants. Read the order back to the owner, then Save. | saved order matches |
 | 15. Default SMS app | Claude | UNTESTED: `adb shell cmd role add-role-holder android.app.role.SMS $PKG`. If it does nothing, the owner sets it in Settings, Default apps. | `adb shell cmd role get-role-holders android.app.role.SMS` returns `$PKG` |
 | 16. In-app settings | Owner, by hand | In the app: Keep Alive in Background on, Sync Received on, pick the SIM on a dual SIM phone. | owner confirms. Then `adb shell pidof $PKG` |
-| 17. Test | Owner + Claude | The owner approves one test text to their own number, sent from the CRM. Wait two minutes and re-read its status. The owner replies from another phone and Claude confirms the reply shows in the CRM. | status is not "failed", reply is visible |
+| 17. Test | Owner + Claude | First run the sub-account check below. Then the owner approves one test text to their own number, sent from **that** sub-account in the CRM. Wait two minutes and re-read its status. The owner replies from another phone and Claude confirms the reply shows in the CRM. | status is not "failed", the text arrived from this phone's number, reply is visible |
+
+### Step 17 sub-account check
+
+A text goes out from the SIM assigned to the HighLevel sub-account (location) it is sent from. A HighLevel connection or token reaches one sub-account, which may not be the one this phone's SIM was assigned to in Step 11. Sending from another sub-account uses that sub-account's SIM, so the test goes out from a different phone.
+
+1. Name the sub-account the HighLevel connection reaches (list its locations).
+2. Compare it with the sub-account written down in Step 11. Ask the owner if the names differ only slightly.
+3. If they match, send through the connection.
+4. If they don't, do not send through it. Send from the right sub-account with Claude in Chrome, or give the owner the taps to send it themselves.
+5. After the send, ask the owner which number the text arrived from. If it is not this phone's number, stop: the Workspace SIM, a user's SIM in Assign SIMs, or the contact's Send From field points somewhere else.
 
 For any by-hand step, give the owner the taps in one short numbered list and wait.
 
