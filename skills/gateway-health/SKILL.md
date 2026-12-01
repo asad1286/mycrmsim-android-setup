@@ -15,7 +15,7 @@ Everything in this skill only reads from the phone. Never change a phone setting
 
 ## Connect
 
-1. The owner enables USB debugging once: Settings, About phone, Software information, tap Build number 7 times. Then Settings, Developer options, USB debugging on.
+1. The owner enables USB debugging once: Settings, About phone, tap **Build number** 7 times (on Samsung it is under Software information; on Xiaomi tap **MIUI version** or **OS version**; on Oppo, Realme and OnePlus it may be under Version). Then Settings, Developer options (on Xiaomi: Additional settings, Developer options), USB debugging on.
 2. The owner plugs the phone into the computer Claude Code runs on, unlocked, taps Allow on "Allow USB debugging?" and ticks "Always allow from this computer".
 3. Run `adb devices`. `device` means authorized.
 
@@ -35,6 +35,8 @@ Run `${CLAUDE_PLUGIN_ROOT}/scripts/health_check.sh`. It prints PASS, WARN or FAI
 | Permissions | `adb shell dumpsys package com.mysmsgateway.v2` | SMS, phone, call log, contacts, notifications granted |
 | Restricted settings | `adb shell appops get com.mysmsgateway.v2` | `ACCESS_RESTRICTED_SETTINGS: allow` |
 | Power | `adb shell dumpsys battery` | charging, power saving off |
+
+The script also prints a `NOTE` line for phone makers known to put apps to sleep on their own (Samsung, Xiaomi, Oppo, Realme, OnePlus, Vivo, Huawei, Honor). Those switches cannot be read over adb, so ask the owner to confirm them by hand. The `gateway-setup` skill's Phase 1b lists them.
 
 The default SMS app check matters most. RCS only runs inside Google Messages and Samsung Messages. When the gateway holds the SMS role, neither of them can take an inbound reply.
 

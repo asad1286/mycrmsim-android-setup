@@ -12,6 +12,7 @@ Read it first. If the guide and this file disagree, the guide wins, and tell the
 
 - **Proven on a real phone** (Galaxy A14, Android 15, gateway app 10.9.19): connecting over adb and every read-only check in the `gateway-health` skill.
 - **Proven on a second phone** (Galaxy A06, SM-A065F, Android 16, gateway app 10.9.29, 1 Dec 2026): installing the APK, granting the permissions, the battery whitelist, allowing restricted settings, making the gateway the default SMS app, and a test text out and a reply back through HighLevel. Marked PROVEN below.
+- **Only Samsung phones have been tried.** Other makers (Xiaomi, Oppo, Vivo and others) add their own install and battery switches: see Phase 1b. Those rows are UNTESTED.
 - **Not yet run end to end:** every command below marked UNTESTED, and every dashboard step. Treat each as a first attempt. Run it, verify with the read-only check next to it, and fall back to asking the owner to tap it by hand if the check does not pass.
 
 Say this to the owner before starting. Do not present an untested step as certain.
@@ -42,6 +43,37 @@ With Claude in Chrome, open the myCRMSIM dashboard and confirm the sub-account i
 ## Phase 1: connect the phone
 
 Follow "Connect" in the `gateway-health` skill. The owner turns on USB debugging and taps Allow. That part cannot be automated.
+
+## Phase 1b: phone maker and Android version
+
+Read both before Phase 2 and tell the owner which extra steps their phone needs:
+
+```
+adb shell getprop ro.product.manufacturer
+adb shell getprop ro.build.version.release
+```
+
+**Android version**
+
+| Android | What changes |
+|---|---|
+| 13 and up | All steps apply. |
+| 10 to 12 | `POST_NOTIFICATIONS` and Step 7a (restricted settings) do not exist there. A grant error for them is expected: skip them. |
+| 9 or lower | `cmd role` does not exist, so Step 15 is by hand: Settings, Apps, Default apps, SMS app. Whether the gateway app runs this old is unknown: ask myCRMSIM support first. |
+
+**Phone maker.** Only Samsung is PROVEN. Every other row is UNTESTED and comes from how these makers' Android skins are known to behave. Menu names move between versions: if a menu is missing, ask the owner to search for it in Settings.
+
+| `manufacturer` | Extra steps | When |
+|---|---|---|
+| `samsung` | Step 16b. PROVEN. | Step 16 |
+| `Google`, `motorola`, `HMD Global` / `Nokia` | None known. Stock Android. | |
+| `Xiaomi`, `Redmi`, `POCO` | 1. Developer options: turn on **Install via USB** and **USB debugging (Security settings)**. Both need a Mi account signed in and often a SIM. Without them `adb install` fails with `INSTALL_FAILED_USER_RESTRICTED` and `pm grant` fails with a security error. 2. Settings, Apps, the gateway app: **Autostart** on, Battery saver **No restrictions**, Other permissions: allow **Send SMS / Service SMS** and **Display pop-up windows while running in the background**. 3. Lock the app in Recents (long-press its card, padlock). | 1 before Step 4. 2 and 3 at Step 16 |
+| `OPPO`, `realme`, `OnePlus` | 1. Developer options: turn on **Disable permission monitoring** (newer versions) before Step 6, or `pm grant` fails. 2. Settings, Apps, the gateway app: **Auto launch** / **Allow auto launch** on, Battery **Allow background activity** on and **Don't optimise**. 3. Lock the app in Recents. | 1 before Step 6. 2 and 3 at Step 16 |
+| `vivo`, `iQOO` | Settings, Battery, **Background power consumption management**: the gateway app on **Allow**. Settings, Apps, the gateway app: **Autostart** on. Lock the app in Recents. | Step 16 |
+| `HUAWEI`, `HONOR` | Settings, Battery, App launch: the gateway app **Manage manually** with all three switches on. Newer Huawei phones have no Google Play services: tell the owner the gateway may not get push messages and to check with myCRMSIM support before going further. | Step 16 |
+| anything else | No known extra steps. Watch for an extra "autostart" or "background" switch in the app's settings page and turn it on. | Step 16 |
+
+If a command in Phase 2 fails with a security or permission error on a non-Samsung phone, check this table first, have the owner flip the switch, then run the command again. Report every row you used in Phase 3 so the next run knows which ones worked.
 
 ## Phase 2: the guide's steps, one by one
 
@@ -92,7 +124,7 @@ For any by-hand step, give the owner the taps in one short numbered list and wai
 
 1. Run the `gateway-health` skill and show the PASS, WARN and FAIL lines.
 2. In the dashboard, read the device row: status Active, battery, connection, permissions, last ping. Report anything off.
-3. Report which UNTESTED commands worked and which needed the owner's hand, so the next run knows.
+3. Report which UNTESTED commands worked and which needed the owner's hand, so the next run knows. Include the phone maker, model and Android version, and which Phase 1b rows were needed.
 4. Tell the owner to turn USB debugging off.
 
 ## Observed on a working phone

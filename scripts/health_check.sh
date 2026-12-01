@@ -21,7 +21,18 @@ esac
 
 sh() { adb shell "$@" 2>/dev/null | tr -d '\r'; }
 
-echo "INFO  Android $(sh getprop ro.build.version.release), $(sh getprop ro.product.manufacturer) $(sh getprop ro.product.model)"
+maker="$(sh getprop ro.product.manufacturer)"
+echo "INFO  Android $(sh getprop ro.build.version.release), $maker $(sh getprop ro.product.model)"
+
+# Makers whose own battery managers stop background apps. Their switches are not
+# readable over adb, so only remind the owner to check them by hand.
+case "$(echo "$maker" | tr '[:upper:]' '[:lower:]')" in
+  samsung) echo "NOTE  Samsung: confirm the gateway is in Never sleeping apps and its battery is Unrestricted (gateway-setup Step 16b)" ;;
+  xiaomi|redmi|poco) echo "NOTE  Xiaomi: confirm Autostart on, battery No restrictions, and the app locked in Recents (gateway-setup Phase 1b)" ;;
+  oppo|realme|oneplus) echo "NOTE  $maker: confirm Auto launch on, background activity allowed, and the app locked in Recents (gateway-setup Phase 1b)" ;;
+  vivo|iqoo) echo "NOTE  vivo: confirm background power is Allow and Autostart is on (gateway-setup Phase 1b)" ;;
+  huawei|honor) echo "NOTE  $maker: confirm App launch is Manage manually with all switches on (gateway-setup Phase 1b)" ;;
+esac
 
 installed=0
 if sh pm list packages | grep -qx "package:$PKG"; then

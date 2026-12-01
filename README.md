@@ -58,6 +58,8 @@ Trigger phrases: "check the gateway phone", "set up this Android as a myCRMSIM g
 
 A second phone, a Samsung Galaxy A06 (SM-A065F) on Android 16 with gateway app 10.9.29, was set up end to end on 1 Dec 2026: install, permissions, battery whitelist, restricted settings, default SMS app, a test text out and a reply back through HighLevel. Every health check passed.
 
+Only Samsung phones have been tried. Other makers (Xiaomi, Oppo, Realme, OnePlus, Vivo, Huawei) add their own install and battery switches. The `gateway-setup` skill reads the maker and Android version over adb in Phase 1b and lists the extra steps for that phone. Those steps are untested, and the health check prints a `NOTE` reminding the owner to confirm them by hand.
+
 ## 6. Connecting the phone
 
 1. On the phone: Settings, About phone, Software information, tap Build number 7 times.
