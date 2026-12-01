@@ -23,12 +23,17 @@ sh() { adb shell "$@" 2>/dev/null | tr -d '\r'; }
 
 echo "INFO  Android $(sh getprop ro.build.version.release), $(sh getprop ro.product.manufacturer) $(sh getprop ro.product.model)"
 
+installed=0
 if sh pm list packages | grep -qx "package:$PKG"; then
+  installed=1
   ok "gateway app installed ($(sh dumpsys package "$PKG" | grep -m1 versionName | xargs))"
+  [ -n "${GATEWAY_LATEST:-}" ] && ! sh dumpsys package "$PKG" | grep -m1 versionName | grep -q "=$GATEWAY_LATEST" \
+    && warn "gateway app is not version $GATEWAY_LATEST (the latest you set in GATEWAY_LATEST)"
 else
-  bad "gateway app $PKG is not installed"; exit 1
+  bad "gateway app $PKG is not installed: the app checks below are skipped, the phone checks still run"
 fi
 
+app_checks() {
 [ -n "$(sh pidof "$PKG")" ] && ok "gateway app is running" || bad "gateway app is not running"
 
 role="$(sh cmd role get-role-holders android.app.role.SMS)"
@@ -50,6 +55,10 @@ done
 
 ops="$(sh appops get "$PKG")"
 echo "$ops" | grep -q "ACCESS_RESTRICTED_SETTINGS: allow" && ok "restricted settings allowed" || warn "restricted settings not shown as allowed"
+}
+[ "$installed" = 1 ] && app_checks
+
+[ "$(sh settings get global airplane_mode_on)" = "1" ] && bad "airplane mode is ON: the phone cannot send" || ok "airplane mode is off"
 
 batt="$(sh dumpsys battery)"
 level="$(echo "$batt" | awk -F': ' '/^ *level/{print $2}')"

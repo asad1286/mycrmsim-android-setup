@@ -11,6 +11,7 @@ Read it first. If the guide and this file disagree, the guide wins, and tell the
 ## What is proven and what is not
 
 - **Proven on a real phone** (Galaxy A14, Android 15, gateway app 10.9.19): connecting over adb and every read-only check in the `gateway-health` skill.
+- **Proven on a second phone** (Galaxy A06, SM-A065F, Android 16, gateway app 10.9.29, 1 Dec 2026): installing the APK, granting the permissions, the battery whitelist, allowing restricted settings, making the gateway the default SMS app, and a test text out and a reply back through HighLevel. Marked PROVEN below.
 - **Not yet run end to end:** every command below marked UNTESTED, and every dashboard step. Treat each as a first attempt. Run it, verify with the read-only check next to it, and fall back to asking the owner to tap it by hand if the check does not pass.
 
 Say this to the owner before starting. Do not present an untested step as certain.
@@ -49,10 +50,10 @@ Follow "Connect" in the `gateway-health` skill. The owner turns on USB debugging
 | 1. Play Protect off | Owner, by hand | Play Store, profile icon, Play Protect, turn scanning off. UNTESTED adb route: `adb shell settings put global package_verifier_user_consent -1` | `adb shell settings get global package_verifier_user_consent` |
 | 2. RCS off | Owner, by hand | Google Messages or Samsung Messages settings, as in the guide. No dependable adb switch is known. Step 15 covers the same risk. | after Step 15, the SMS role check |
 | 3. Download the app | Claude | Download the APK from https://get.mysmsgateway.app on the computer, into a new empty folder. Do not commit it. | file exists, is an APK |
-| 4. Install | Claude | UNTESTED: `adb install -r <file>.apk` | `adb shell pm list packages \| grep mysmsgateway` |
+| 4. Install | Claude | PROVEN: `adb install -r <file>.apk` | `adb shell pm list packages \| grep mysmsgateway` |
 | 5. Shortcut | Skip | Optional in the guide. | |
-| 6. Allow all permissions | Claude | UNTESTED: `adb shell pm grant $PKG android.permission.X` for each of SEND_SMS, RECEIVE_SMS, READ_SMS, RECEIVE_MMS, READ_PHONE_STATE, READ_PHONE_NUMBERS, CALL_PHONE, ANSWER_PHONE_CALLS, READ_CALL_LOG, READ_CONTACTS, POST_NOTIFICATIONS, CAMERA. Battery: `adb shell dumpsys deviceidle whitelist +$PKG` | `adb shell dumpsys package $PKG \| grep granted=true` and `adb shell dumpsys deviceidle whitelist \| grep mysmsgateway` |
-| 7a. Allow restricted settings | Claude | UNTESTED: `adb shell appops set $PKG ACCESS_RESTRICTED_SETTINGS allow` | `adb shell appops get $PKG \| grep RESTRICTED` shows `allow` |
+| 6. Allow all permissions | Claude | PROVEN: `adb shell pm grant $PKG android.permission.X` for each of SEND_SMS, RECEIVE_SMS, READ_SMS, RECEIVE_MMS, READ_PHONE_STATE, READ_PHONE_NUMBERS, CALL_PHONE, ANSWER_PHONE_CALLS, READ_CALL_LOG, READ_CONTACTS, POST_NOTIFICATIONS, CAMERA. Battery: `adb shell dumpsys deviceidle whitelist +$PKG` | `adb shell dumpsys package $PKG \| grep granted=true` and `adb shell dumpsys deviceidle whitelist \| grep mysmsgateway` |
+| 7a. Allow restricted settings | Claude | PROVEN: `adb shell appops set $PKG ACCESS_RESTRICTED_SETTINGS allow` | `adb shell appops get $PKG \| grep RESTRICTED` shows `allow` |
 | 7b. Stop "pause app if unused" | Claude | UNTESTED: `adb shell appops set $PKG AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore` | `adb shell appops get $PKG \| grep AUTO_REVOKE` |
 | 8. Log in on the phone | Owner + Claude | Claude opens the app: `adb shell monkey -p $PKG 1`. The owner scans the QR from Step 9 with the phone. | app shows logged in |
 | 9. Add the device | Claude in Chrome | Dashboard: Devices, Android Devices, Add New Device. Leave the QR on screen for the owner to scan. Never read out or copy the token. Once connected, name the device and Save. | device row shows Active |
@@ -60,9 +61,19 @@ Follow "Connect" in the `gateway-health` skill. The owner turns on USB debugging
 | 11. Default SIM | Claude in Chrome | Workspace SIM dropdown, pick the SIM the owner names. Ask which SIM. Do not guess. On a dual SIM phone, ask the owner which number is the gateway line. | Close and reopen the Assign SIMs modal: Workspace SIM shows a SIM of **this** phone (its device name and number), not another device. Write down the sub-account name: Step 17 must use it. |
 | 12 to 13. Per-user SIMs | Claude in Chrome | Only if the owner wants different SIMs per user: Assign new SIM, user, SIM, Assign. | rows listed |
 | 14. Message routing | Claude in Chrome | Message Routing for the sub-account. Make sure SMS is in the order the owner wants. Read the order back to the owner, then Save. | saved order matches |
-| 15. Default SMS app | Claude | UNTESTED: `adb shell cmd role add-role-holder android.app.role.SMS $PKG`. If it does nothing, the owner sets it in Settings, Default apps. | `adb shell cmd role get-role-holders android.app.role.SMS` returns `$PKG` |
-| 16. In-app settings | Owner, by hand | In the app: Keep Alive in Background on, Sync Received on, pick the SIM on a dual SIM phone. | owner confirms. Then `adb shell pidof $PKG` |
-| 17. Test | Owner + Claude | First run the sub-account check below. Then the owner approves one test text to their own number, sent from **that** sub-account in the CRM. Wait two minutes and re-read its status. The owner replies from another phone and Claude confirms the reply shows in the CRM. | status is not "failed", the text arrived from this phone's number, reply is visible |
+| 15. Default SMS app | Claude | PROVEN: `adb shell cmd role add-role-holder android.app.role.SMS $PKG`. If it does nothing, the owner sets it in Settings, Default apps. | `adb shell cmd role get-role-holders android.app.role.SMS` returns `$PKG` |
+| 16. In-app settings | Owner, by hand | In the app: Keep Alive in Background on, **Sync Received on** (without it the phone takes replies but never sends them to the CRM), pick the SIM on a dual SIM phone. | owner confirms. Then `adb shell pidof $PKG` |
+| 16b. Samsung battery (Samsung phones only) | Owner, by hand | Settings, Battery, Background usage limits: add the gateway app to **Never sleeping apps**, and turn **Put unused apps to sleep** off. Settings, Apps, the gateway app, Battery: **Unrestricted**. Settings, Battery, More battery settings: **Adaptive battery** off. Samsung puts apps to sleep on its own, outside Android's battery whitelist, and a sleeping gateway stops sending. | owner confirms. Then `adb shell am get-standby-bucket $PKG` returns `5` or `10` |
+| 17. Test | Owner + Claude | First run the **HighLevel connector check** and the sub-account check below. Then the owner approves one test text to their own number, sent from **that** sub-account in the CRM. Wait two minutes and re-read its status. The owner replies from another phone and Claude confirms the reply shows in the CRM. | status is not "failed", the text arrived from this phone's number, reply is visible |
+
+### ⚠️ HighLevel connector check — do this before Step 17
+
+> **IMPORTANT.** Once the app is installed and the device's SIM is assigned (Steps 9 to 11), the HighLevel (LeadConnector) connector Claude uses must be connected to **the same sub-account the device's SIM is assigned to**. Claude sends the test text through that connector, and a text always leaves from the SIM of the sub-account it is sent from. If the connector is on another sub-account, the test goes out from another phone, and it proves nothing about this one.
+>
+> 1. List the sub-accounts the connector reaches (`list_locations`). Say them to the owner.
+> 2. If the Step 11 sub-account is in the list, use its location id for every call in Step 17.
+> 3. If it isn't, stop and tell the owner, as a highlighted line: **"Connect the HighLevel connector to <sub-account> before the test: claude.ai, Settings, Connectors, HighLevel, then pick <sub-account> on HighLevel's sign-in screen."** The owner does this; Claude never signs in. Then list the sub-accounts again.
+> 4. Do not send the test through a connector that doesn't reach the Step 11 sub-account. Send it with Claude in Chrome from that sub-account instead, or give the owner the taps.
 
 ### Step 17 sub-account check
 
@@ -72,7 +83,8 @@ A text goes out from the SIM assigned to the HighLevel sub-account (location) it
 2. Compare it with the sub-account written down in Step 11. Ask the owner if the names differ only slightly.
 3. If they match, send through the connection.
 4. If they don't, do not send through it. Send from the right sub-account with Claude in Chrome, or give the owner the taps to send it themselves.
-5. After the send, ask the owner which number the text arrived from. If it is not this phone's number, stop: the Workspace SIM, a user's SIM in Assign SIMs, or the contact's Send From field points somewhere else.
+5. Before the send, look up the test contact in that sub-account and read its **Send From** field. It must say Automatic. If it names a line (an iMessage, WhatsApp or SIM line), the text goes out from that line instead: ask the owner to clear it, then look it up again.
+6. After the send, ask the owner which number the text arrived from. If it is not this phone's number, stop: the Workspace SIM, a user's SIM in Assign SIMs, or the contact's Send From field points somewhere else.
 
 For any by-hand step, give the owner the taps in one short numbered list and wait.
 

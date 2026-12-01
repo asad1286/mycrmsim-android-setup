@@ -56,6 +56,8 @@ Trigger phrases: "check the gateway phone", "set up this Android as a myCRMSIM g
 | Gateway app version | 10.9.19 |
 | Result | adb connection made, `scripts/health_check.sh` run, all checks passed |
 
+A second phone, a Samsung Galaxy A06 (SM-A065F) on Android 16 with gateway app 10.9.29, was set up end to end on 1 Dec 2026: install, permissions, battery whitelist, restricted settings, default SMS app, a test text out and a reply back through HighLevel. Every health check passed.
+
 ## 6. Connecting the phone
 
 1. On the phone: Settings, About phone, Software information, tap Build number 7 times.
@@ -79,6 +81,7 @@ All checks are read-only.
 | Battery whitelist | `adb shell dumpsys deviceidle whitelist` | package listed |
 | Permissions | `adb shell dumpsys package com.mysmsgateway.v2` | SMS, phone state, call log, contacts and notifications show `granted=true` |
 | Restricted settings | `adb shell appops get com.mysmsgateway.v2` | `ACCESS_RESTRICTED_SETTINGS: allow` |
+| Airplane mode | `adb shell settings get global airplane_mode_on` | `0` |
 | Power | `adb shell dumpsys battery` and `adb shell settings get global low_power` | charging, power saving off |
 
 The default SMS app check carries the RCS risk. RCS runs only inside Google Messages and Samsung Messages. When the gateway holds the SMS role, neither app can take an inbound reply.
